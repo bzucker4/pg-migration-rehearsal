@@ -1,0 +1,65 @@
+name: PostgreSQL Migration Rehearsal
+description: Check that previous and candidate application versions can both use the migrated schema.
+inputs:
+  base-dir:
+    description: Checkout directory for the previous release or baseline commit
+    required: true
+  candidate-dir:
+    description: Checkout directory for the candidate commit
+    required: true
+  base-setup:
+    description: Shell command in the previous checkout that creates the original schema and loads fixtures
+    required: true
+  migrate:
+    description: Shell command in the candidate checkout that applies pending migrations
+    required: true
+  previous-test:
+    description: Shell command in the previous checkout that verifies application behavior
+    required: true
+  candidate-test:
+    description: Shell command in the candidate checkout that verifies application behavior
+    required: true
+  postgres-port:
+    description: Port of the disposable PostgreSQL server on 127.0.0.1
+    default: '5432'
+  postgres-user:
+    description: PostgreSQL user with permission to create and drop rehearsal databases
+    default: postgres
+  postgres-password:
+    description: Password for the disposable PostgreSQL server
+    required: true
+outputs:
+  result:
+    description: compatible, regression, baseline_failed, or incomplete
+    value: ${{ steps.rehearsal.outputs.result }}
+  baseline:
+    description: Previous app on the original schema
+    value: ${{ steps.rehearsal.outputs.baseline }}
+  previous_after:
+    description: Previous app on the migrated schema
+    value: ${{ steps.rehearsal.outputs.previous_after }}
+  candidate_after:
+    description: Candidate app on the migrated schema
+    value: ${{ steps.rehearsal.outputs.candidate_after }}
+runs:
+  using: composite
+  steps:
+    - name: Rehearse migration
+      id: rehearsal
+      shell: bash
+      env:
+        BASE_DIR: ${{ inputs.base-dir }}
+        CANDIDATE_DIR: ${{ inputs.candidate-dir }}
+        BASE_SETUP: ${{ inputs.base-setup }}
+        MIGRATE: ${{ inputs.migrate }}
+        PREVIOUS_TEST: ${{ inputs.previous-test }}
+        CANDIDATE_TEST: ${{ inputs.candidate-test }}
+        REHEARSAL_PORT: ${{ inputs.postgres-port }}
+        REHEARSAL_USER: ${{ inputs.postgres-user }}
+        REHEARSAL_PASSWORD: ${{ inputs.postgres-password }}
+      run: |
+        python3 "$GITHUB_ACTION_PATH/script/rehearse.py" \
+          --base-dir="$BASE_DIR" --candidate-dir="$CANDIDATE_DIR" \
+          --base-setup="$BASE_SETUP" --migrate="$MIGRATE" \
+          --previous-test="$PREVIOUS_TEST" --candidate-test="$CANDIDATE_TEST" \
+          --port="$REHEARSAL_PORT" --user="$REHEARSAL_USER"

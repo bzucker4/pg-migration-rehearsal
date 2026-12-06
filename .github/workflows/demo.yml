@@ -1,0 +1,76 @@
+name: Migration rehearsal demo
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: rehearsal-demo
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          persist-credentials: false
+      - name: Check for the PostgreSQL client
+        run: psql --version
+      - name: Verify fixture scenarios
+        env:
+          REHEARSAL_PORT: ${{ job.services.postgres.ports['5432'] }}
+          REHEARSAL_PASSWORD: rehearsal-demo
+        run: python3 tests/integration.py
+      - name: Run the compatible migration
+        id: compatible
+        uses: ./
+        with:
+          base-dir: demo/base
+          candidate-dir: demo/candidate
+          base-setup: psql -X -v ON_ERROR_STOP=1 -f setup.sql
+          migrate: psql -X -v ON_ERROR_STOP=1 -f compatible.sql
+          previous-test: bash smoke.sh
+          candidate-test: bash smoke.sh
+          postgres-port: ${{ job.services.postgres.ports['5432'] }}
+          postgres-password: rehearsal-demo
+      - name: Confirm the reusable action reported compatibility
+        env:
+          RESULT: ${{ steps.compatible.outputs.result }}
+        run: test "$RESULT" = compatible
+      - name: Run the breaking migration
+        id: breaking
+        continue-on-error: true
+        uses: ./
+        with:
+          base-dir: demo/base
+          candidate-dir: demo/candidate
+          base-setup: psql -X -v ON_ERROR_STOP=1 -f setup.sql
+          migrate: psql -X -v ON_ERROR_STOP=1 -f breaking.sql
+          previous-test: bash smoke.sh
+          candidate-test: bash smoke.sh
+          postgres-port: ${{ job.services.postgres.ports['5432'] }}
+          postgres-password: rehearsal-demo
+      - name: Confirm the reusable action rejected the breaking migration
+        env:
+          OUTCOME: ${{ steps.breaking.outcome }}
+          RESULT: ${{ steps.breaking.outputs.result }}
+          PREVIOUS: ${{ steps.breaking.outputs.previous_after }}
+          CANDIDATE: ${{ steps.breaking.outputs.candidate_after }}
+        run: |
+          test "$OUTCOME" = failure
+          test "$RESULT" = regression
+          test "$PREVIOUS" = test_failed
+          test "$CANDIDATE" = passed
