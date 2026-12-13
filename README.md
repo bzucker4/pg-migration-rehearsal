@@ -1,5 +1,7 @@
 # PostgreSQL Migration Rehearsal
 
+[![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa)](https://github.com/sponsors/bzucker4)
+
 A GitHub Action and local CLI for catching migrations that break the version of the app that is already deployed. It runs the previous and candidate smoke tests from separate checkouts, on fresh databases created from the previous schema and the same fixtures.
 
 | Check | What it tells you |
