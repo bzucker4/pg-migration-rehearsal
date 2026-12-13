@@ -2,7 +2,9 @@
 
 [![Sponsor](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa)](https://github.com/sponsors/bzucker4)
 
-A GitHub Action and local CLI for catching migrations that break the version of the app that is already deployed. It runs the previous and candidate smoke tests from separate checkouts, on fresh databases created from the previous schema and the same fixtures.
+Can the app currently serving traffic still query the database after your migration runs? This CLI and GitHub Action run smoke tests from two app versions against fresh PostgreSQL databases built from the same fixtures.
+
+[Run the local demo](#run-the-demo-locally) to see a column rename break the old app even when the new one passes. Then [add the check to GitHub Actions](#run-it-in-github-actions).
 
 | Check | What it tells you |
 | --- | --- |
