@@ -6,6 +6,12 @@ Can the app currently serving traffic still query the database after your migrat
 
 [Run the local demo](#run-the-demo-locally) to see a column rename break the old app even when the new one passes. Then [add the check to GitHub Actions](#run-it-in-github-actions).
 
+**Will the previous app still work?**
+
+![Example for PostgreSQL Migration Rehearsal. Previous app before rename, Pass. Previous app after rename, Fail. New app after rename, Pass.](docs/atlas-example.png)
+
+Renaming `full_name` to `display_name` breaks the previous reader. Keep the old read path until that version retires.
+
 | Check | What it tells you |
 | --- | --- |
 | Previous app on original schema | The existing app and fixtures establish a working baseline. |
@@ -80,3 +86,7 @@ The CLI prints a Markdown table. GitHub Actions sees the same table in the job s
 The checks cover your fixtures and assertions. For a deployment where both app versions serve writes at the same time, include both versions' write paths in the smoke tests. Lock durations under traffic and mixed-version concurrency require separate testing.
 
 For direct CLI use, run `python3 script/rehearse.py --help`.
+
+## Support maintenance
+
+[Sponsor Atlas Creative](https://github.com/sponsors/bzucker4) to help expand migration fixtures and test compatibility across PostgreSQL versions.
